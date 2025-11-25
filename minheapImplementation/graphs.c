@@ -208,15 +208,37 @@ void load_random_connected_graph(Graph* graph) {
 
     while (index < AMOUNT_OF_EDGES) {
         shuffle(vertices, AMOUNT_OF_VERTICES);
-        for (int i = 0; i < AMOUNT_OF_VERTICES-1; i++) {
-            if (edge_exists(graph, vertices[i], vertices[i+1])) {
+        for (int i = 0; i < AMOUNT_OF_VERTICES; i++) {
+            int vert1 = vertices[i];
+            int vert2 = vertices[(i+1) % AMOUNT_OF_VERTICES];
+            if (edge_exists(graph, vert1, vert2)) {
                 continue;
             }
             add_edge(
                 graph,
-                vertices[i],
-                vertices[i+1],
-                (double)rand() / RAND_MAX * ((vertices[i] - vertices[i+1] < 0) ? -(vertices[i]-vertices[i+1]) : vertices[i]-vertices[i+1])
+                vert1,
+                vert2,
+                (double)rand() / RAND_MAX * ((vert1 - vert2 < 0) ? -(vert1-vert2) : vert1-vert2)
+            );
+            index++;
+            if (index >= AMOUNT_OF_EDGES) {
+                break;
+            }
+        }
+        if (index >= AMOUNT_OF_EDGES) {
+            break;
+        }
+        for (int i = 0; i < AMOUNT_OF_VERTICES; i++) {
+            int vert1 = vertices[i];
+            int vert2 = vertices[(i+2) % AMOUNT_OF_VERTICES];
+            if (edge_exists(graph, vert1, vert2)) {
+                continue;
+            }
+            add_edge(
+                graph,
+                vert1,
+                vert2,
+                (double)rand() / RAND_MAX * ((vert1 - vert2 < 0) ? -(vert1-vert2) : vert1-vert2)
             );
             index++;
             if (index >= AMOUNT_OF_EDGES) {

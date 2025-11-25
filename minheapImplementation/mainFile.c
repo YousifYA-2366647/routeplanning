@@ -144,14 +144,8 @@ void ask_for_bidirectional_dijkstra(Graph* graph) {
     printf("It took %f seconds to calculate this distance and visited %d nodes to find the target\n\n", (double)(end-start)/(CLOCKS_PER_SEC), visits);
 }
 
-int main(int argc, char* argv[]) {
-
-    //load_generated_graph(graph);
-    //load_known_graph(graph);
-    //load_grid_graph(graph);
-
+void graph_generation_benchmark(int iterations) {
     double sum = 0;
-    int iterations = 5;
 
     for (int i = 0; i < iterations; i++) {
         Graph* graph = create_graph(AMOUNT_OF_VERTICES, false);
@@ -166,8 +160,33 @@ int main(int argc, char* argv[]) {
         sum += timeSpent;
         free_graph(graph);
     }
-
     printf("Average time taken to generate a random graph: %f\n", sum/iterations);
+}
+
+void print_graph(Graph* graph) {
+    printf("%d\n", graph->numVertices);
+    for (int i = 0; i < AMOUNT_OF_VERTICES; i++) {
+        Node* neighbour = graph->adjacencyList[i];
+        while (neighbour) {
+            printf("%d %d\n", i+1, neighbour->value);
+            neighbour = neighbour->next;
+        }
+    }
+}
+
+int main(int argc, char* argv[]) {
+    Graph* graph = create_graph(AMOUNT_OF_VERTICES, false);
+
+    //load_generated_graph(graph);
+    //load_known_graph(graph);
+    //load_grid_graph(graph);
+    load_random_connected_graph(graph);
+
+    //int iterations = 5;
+
+    //graph_generation_benchmark(iterations);
+
+    print_graph(graph);
 
     //ask_for_normal_dijkstra(graph);
     //ask_for_targeted_dijkstra(graph);
@@ -175,7 +194,7 @@ int main(int argc, char* argv[]) {
 
     //ask_for_a_star(graph);
 
-    //free_graph(graph);
+    free_graph(graph);
 
     return 0;
 }
