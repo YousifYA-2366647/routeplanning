@@ -160,7 +160,21 @@ void graph_generation_benchmark(int iterations) {
         sum += timeSpent;
         free_graph(graph);
     }
+
     printf("Average time taken to generate a random graph: %f\n", sum/iterations);
+
+    for (int i = 0; i < iterations; i++) {
+        Graph* graph = create_graph(AMOUNT_OF_VERTICES, false);
+        clock_t start = clock();
+
+        load_random_connected_graph_classic(graph);
+
+        clock_t end = clock();
+
+        double timeSpent = (double)(end-start)/(CLOCKS_PER_SEC);
+        printf("it took %f seconds to generate the graph in a classic manor\n", timeSpent);
+        free_graph(graph);
+    }
 }
 
 void print_graph(Graph* graph) {
@@ -180,13 +194,13 @@ int main(int argc, char* argv[]) {
     //load_generated_graph(graph);
     //load_known_graph(graph);
     //load_grid_graph(graph);
-    load_random_connected_graph(graph);
+    //load_random_connected_graph(graph);
 
-    //int iterations = 5;
+    int iterations = 2;
 
-    //graph_generation_benchmark(iterations);
+    graph_generation_benchmark(iterations);
 
-    print_graph(graph);
+    //print_graph(graph);
 
     //ask_for_normal_dijkstra(graph);
     //ask_for_targeted_dijkstra(graph);
@@ -194,7 +208,7 @@ int main(int argc, char* argv[]) {
 
     //ask_for_a_star(graph);
 
-    free_graph(graph);
+    //free_graph(graph);
 
     return 0;
 }

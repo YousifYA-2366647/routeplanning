@@ -205,8 +205,7 @@ void load_random_connected_graph(Graph* graph) {
     srand(time(NULL));
 
     int index = 0;
-
-    while (index < AMOUNT_OF_EDGES) {
+    while(index < AMOUNT_OF_EDGES) {
         shuffle(vertices, AMOUNT_OF_VERTICES);
         for (int i = 0; i < AMOUNT_OF_VERTICES; i++) {
             int vert1 = vertices[i];
@@ -245,6 +244,86 @@ void load_random_connected_graph(Graph* graph) {
                 break;
             }
         }
+    }
+
+    free(vertices);
+}
+
+void load_random_connected_graph_classic(Graph* graph) {
+    if (AMOUNT_OF_EDGES < AMOUNT_OF_VERTICES) {
+        return;
+    }
+
+    int* vertices = malloc(AMOUNT_OF_VERTICES * sizeof(int));
+
+    if (!vertices) {
+        return;
+    }
+
+    for (int i = 0; i < AMOUNT_OF_VERTICES; i++) {
+        vertices[i] = i + 1;
+    }
+
+    srand(time(NULL));
+
+    int index = 0;
+
+    shuffle(vertices, AMOUNT_OF_VERTICES);
+    for (int i = 0; i < AMOUNT_OF_VERTICES; i++) {
+        int vert1 = vertices[i];
+        int vert2 = vertices[(i+1) % AMOUNT_OF_VERTICES];
+        if (edge_exists(graph, vert1, vert2)) {
+            continue;
+        }
+        add_edge(
+            graph,
+            vert1,
+            vert2,
+            (double)rand() / RAND_MAX * ((vert1 - vert2 < 0) ? -(vert1-vert2) : vert1-vert2)
+        );
+        index++;
+        if (index >= AMOUNT_OF_EDGES) {
+            break;
+        }
+    }
+    if (index >= AMOUNT_OF_EDGES) {
+        free(vertices);
+        return;
+    }
+    for (int i = 0; i < AMOUNT_OF_VERTICES; i++) {
+        int vert1 = vertices[i];
+        int vert2 = vertices[(i+2) % AMOUNT_OF_VERTICES];
+        if (edge_exists(graph, vert1, vert2)) {
+            continue;
+        }
+        add_edge(
+            graph,
+            vert1,
+            vert2,
+            (double)rand() / RAND_MAX * ((vert1 - vert2 < 0) ? -(vert1-vert2) : vert1-vert2)
+        );
+        index++;
+        if (index >= AMOUNT_OF_EDGES) {
+            break;
+        }
+    }
+
+    while (index < AMOUNT_OF_EDGES) {
+        int vert1 = rand()%graph->numVertices;
+        int vert2;
+        if (vert1 == 0) {
+            vert1 = 1;
+        }
+
+        do {
+            vert2 = rand()%graph->numVertices;
+            if (vert2 == 0) {
+                vert2 = 1;
+            }
+        } while (vert1 == vert2 || edge_exists(graph, vert1, vert2));
+
+        add_edge(graph, vert1, vert2, (double)rand()/(double)abs(vert1-vert2));
+        index++;
     }
 
     free(vertices);
