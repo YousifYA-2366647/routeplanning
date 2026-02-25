@@ -5,26 +5,31 @@
 #include <stdlib.h>
 #include <math.h>
 #include <time.h>
+#include <stdio.h>
 
-Node* create_node(int value) {
-    Node* newNode = malloc(sizeof(Node));
+int vertAmount = AMOUNT_OF_VERTICES;
+int edgeAmount = AMOUNT_OF_EDGES;
+int operations = 0;
 
-    if (newNode == NULL) {
+GraphNode* create_node(int value) {
+    GraphNode* newGraphNode = malloc(sizeof(GraphNode));
+
+    if (newGraphNode == NULL) {
         return NULL;
     }
 
-    newNode->value = value;
-    newNode->weight = INFINITY;
-    newNode->next = NULL;
+    newGraphNode->value = value;
+    newGraphNode->weight = INFINITY;
+    newGraphNode->next = NULL;
 
-    return newNode;
+    return newGraphNode;
 }
 
 Graph* create_graph(int amountOfVertices, bool isDirected) {
     Graph* graph = malloc(sizeof(Graph));
 
     graph->numVertices = amountOfVertices;
-    graph->adjacencyList = malloc(amountOfVertices*sizeof(Node*));
+    graph->adjacencyList = malloc(amountOfVertices*sizeof(GraphNode*));
 
     for (int i = 0; i < graph->numVertices; i++) {
         graph->adjacencyList[i] = NULL;
@@ -47,7 +52,7 @@ Graph* reverse_graph(const Graph* graph) {
     }
 
     reversed->numVertices = vertices;
-    reversed->adjacencyList = calloc(vertices, sizeof(Node*));
+    reversed->adjacencyList = calloc(vertices, sizeof(GraphNode*));
     if (!reversed->adjacencyList) {
         free(reversed);
         return NULL;
@@ -55,14 +60,14 @@ Graph* reverse_graph(const Graph* graph) {
 
     reversed->isDirected = true;
     for (int i = 1; i <= vertices; i++) {
-        Node* curNode = graph->adjacencyList[i-1];
-        while (curNode) {
-            int val = curNode->value;
-            double weight = curNode->weight;
+        GraphNode* curGraphNode = graph->adjacencyList[i-1];
+        while (curGraphNode) {
+            int val = curGraphNode->value;
+            double weight = curGraphNode->weight;
 
             add_edge(reversed, val, i, weight);
 
-            curNode = curNode->next;
+            curGraphNode = curGraphNode->next;
         }
     }
     reversed->isDirected = graph->isDirected;
@@ -75,7 +80,7 @@ void add_edge(Graph* graph, int source, int target, double weight) {
         return;
     }
 
-    Node* connection = create_node(target);
+    GraphNode* connection = create_node(target);
 
     if (connection == NULL) {
         return;
@@ -84,9 +89,10 @@ void add_edge(Graph* graph, int source, int target, double weight) {
     connection->weight = weight;
     connection->next = graph->adjacencyList[source-1];
     graph->adjacencyList[source-1] = connection;
+    operations++;
 
     if (!graph->isDirected) {
-        Node* reverseEdge = create_node(source);
+        GraphNode* reverseEdge = create_node(source);
 
         if (reverseEdge == NULL) {
             return;
@@ -95,6 +101,21 @@ void add_edge(Graph* graph, int source, int target, double weight) {
         reverseEdge->weight = weight;
         reverseEdge->next = graph->adjacencyList[target-1];
         graph->adjacencyList[target-1] = reverseEdge;
+        operations++;
+    }
+}
+
+void remove_edge(Graph* graph, int source, int target) {
+    if (graph == NULL || graph->adjacencyList == NULL) {
+        return;
+    }
+
+    graph->adjacencyList[source-1]->weight = 0;
+    graph->adjacencyList[source-1]->next = NULL;
+
+    if (graph->isDirected) {
+        graph->adjacencyList[target - 1]->weight = 0;
+        graph->adjacencyList[target-1]->next = NULL;
     }
 }
 
@@ -102,8 +123,9 @@ bool edge_exists(Graph* graph, int source, int target) {
     if (graph == NULL || graph->adjacencyList == NULL) {
         return false;
     }
-    Node* neighbour = graph->adjacencyList[source-1];
+    GraphNode* neighbour = graph->adjacencyList[source-1];
     while (neighbour) {
+        operations++;
         if (neighbour->value == target) {
             return true;
         }
@@ -162,10 +184,10 @@ void free_graph(Graph* graph) {
     }
     if (graph->adjacencyList) {
         for (int i = 0; i < graph->numVertices; i++) {
-            Node* curNode = graph->adjacencyList[i];
-            while (curNode) {
-                Node* temp = curNode;
-                curNode = curNode->next;
+            GraphNode* curGraphNode = graph->adjacencyList[i];
+            while (curGraphNode) {
+                GraphNode* temp = curGraphNode;
+                curGraphNode = curGraphNode->next;
                 free(temp);
             }
         }
@@ -174,20 +196,117 @@ void free_graph(Graph* graph) {
     free(graph);
 }
 
-
-
-void shuffle(int* list, int length) {
-    srand(time(NULL));
-
+static void shuffle(int* list, int length) {
     for (int i = 0; i < length; i++) {
         int index = rand()%length;
         int temp = list[i];
+        operations++;
         list[i] = list[index];
+        operations++;
         list[index] = temp;
+        operations++;
+    }
+}
+
+static void lettuce_connect(Graph* graph, int* vertices, int* index, int offset, bool checkExist) {
+    int n = graph->numVertices;
+    for (int i = 0; i < n; i++) {
+        int vert1 = vertices[i];
+        int vert2 = vertices[(i+offset)%n];
+        if (checkExist && edge_exists(graph, vert1, vert2)) {
+            continue;
+        }
+        add_edge(
+            graph,
+            vert1,
+            vert2,
+            vert1+vert2 / (float)(vert1*vert2)
+        );
+        (*index)++;
+        if ((*index) >= edgeAmount) {
+            break;
+        }
     }
 }
 
 void load_random_connected_graph(Graph* graph) {
+    if (edgeAmount < vertAmount) {
+        return;
+    }
+
+    int n = graph->numVertices;
+    int* vertices = malloc(n * sizeof(int));
+
+    if (!vertices) {
+        return;
+    }
+
+    for (int i = 0; i < n; i++) {
+        vertices[i] = i + 1;
+    }
+
+    srand(time(NULL));
+    operations = 0;
+    int index = 0;
+    int bound = log2(vertAmount);
+    while(index < edgeAmount) {
+        shuffle(vertices, n);
+        bool checkExist = index != 0;
+        for (int i = 1; i <= bound; i++) {
+            lettuce_connect(graph, vertices, &index, i, checkExist);
+            if (index >= edgeAmount) {
+                break;
+            }
+        }
+    }
+
+    free(vertices);
+}
+
+void load_graph_watts_strogatz(Graph* graph, int degree, float prob) {
+    int* vertices = malloc(vertAmount * sizeof(int));
+
+    if (!vertices) {
+        return;
+    }
+
+    for (int i = 0; i < vertAmount; i++) {
+        vertices[i] = i + 1;
+    }
+    
+    srand(time(NULL));
+    operations = 0;
+    int index = 0;
+    int leftBound = degree / 2;
+    int rightBound = degree - leftBound;
+
+    for (int k = -leftBound; k <= rightBound; k++) {
+        if (k == 0) continue;
+
+        int n = graph->numVertices;
+        for (int i = 0; i < n; i++) {
+            int vert1 = vertices[i];
+            int vert2Index = i+k < 0 ? (n+i+k)%n: (i+k)%n;
+            int vert2 = ((float)rand() / (float)RAND_MAX) > prob ? vertices[vert2Index]: vertices[rand() % vertAmount];
+            if (edge_exists(graph, vert1, vert2)) {
+                continue;
+            }
+            add_edge(
+                graph,
+                vert1,
+                vert2,
+                sqrt((double)vert1*(double)vert1 + (double)vert2*(double)vert2)
+            );
+            index++;
+        }
+    }
+
+    edgeAmount = index;
+
+    free(vertices);
+}
+
+void load_random_connected_graph_classic(Graph* graph) {
     if (AMOUNT_OF_EDGES < AMOUNT_OF_VERTICES) {
         return;
     }
@@ -206,23 +325,62 @@ void load_random_connected_graph(Graph* graph) {
 
     int index = 0;
 
-    while (index < AMOUNT_OF_EDGES) {
-        shuffle(vertices, AMOUNT_OF_VERTICES);
-        for (int i = 0; i < AMOUNT_OF_VERTICES-1; i++) {
-            if (edge_exists(graph, vertices[i], vertices[i+1])) {
-                continue;
-            }
-            add_edge(
-                graph,
-                vertices[i],
-                vertices[i+1],
-                (double)rand() / RAND_MAX * ((vertices[i] - vertices[i+1] < 0) ? -(vertices[i]-vertices[i+1]) : vertices[i]-vertices[i+1])
-            );
-            index++;
-            if (index >= AMOUNT_OF_EDGES) {
-                break;
-            }
+    shuffle(vertices, AMOUNT_OF_VERTICES);
+    for (int i = 0; i < AMOUNT_OF_VERTICES; i++) {
+        int vert1 = vertices[i];
+        int vert2 = vertices[(i+1) % AMOUNT_OF_VERTICES];
+        if (edge_exists(graph, vert1, vert2)) {
+            continue;
         }
+        add_edge(
+            graph,
+            vert1,
+            vert2,
+            sqrt(vert1*vert1 + vert2*vert2)
+        );
+        index++;
+        if (index >= AMOUNT_OF_EDGES) {
+            break;
+        }
+    }
+    if (index >= AMOUNT_OF_EDGES) {
+        free(vertices);
+        return;
+    }
+    for (int i = 0; i < AMOUNT_OF_VERTICES; i++) {
+        int vert1 = vertices[i];
+        int vert2 = vertices[(i+2) % AMOUNT_OF_VERTICES];
+        if (edge_exists(graph, vert1, vert2)) {
+            continue;
+        }
+        add_edge(
+            graph,
+            vert1,
+            vert2,
+            (double)rand() / RAND_MAX * ((vert1 - vert2 < 0) ? -(vert1-vert2) : vert1-vert2)
+        );
+        index++;
+        if (index >= AMOUNT_OF_EDGES) {
+            break;
+        }
+    }
+
+    while (index < AMOUNT_OF_EDGES) {
+        int vert1 = rand()%graph->numVertices;
+        int vert2;
+        if (vert1 == 0) {
+            vert1 = 1;
+        }
+
+        do {
+            vert2 = rand()%graph->numVertices;
+            if (vert2 == 0) {
+                vert2 = 1;
+            }
+        } while (vert1 == vert2 || edge_exists(graph, vert1, vert2));
+
+        add_edge(graph, vert1, vert2, (double)rand()/(double)abs(vert1-vert2));
+        index++;
     }
 
     free(vertices);

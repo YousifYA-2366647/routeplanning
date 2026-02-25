@@ -16,8 +16,8 @@ double heuristic(int node, int target) {
     return sqrt(pow(x1-x2, 2) + pow(y1-y2, 2));
 }
 
-void relax_a_unidirectional(Graph* graph, MinHeap* heap, double** dist, bool** visited, int curNode, int target) {
-    Node* neighbour = graph->adjacencyList[curNode-1];
+void relax_a_unidirectional(Graph* graph, MinHeap* heap, double** dist, bool** visited, int curGraphNode, int target) {
+    GraphNode* neighbour = graph->adjacencyList[curGraphNode-1];
     
     while (neighbour) {
         /* 
@@ -31,8 +31,8 @@ void relax_a_unidirectional(Graph* graph, MinHeap* heap, double** dist, bool** v
         }
         double weight = neighbour->weight;
         if (weight >= 0 &&
-            (*dist)[neighbour->value-1] > (*dist)[curNode-1] + weight) {
-            (*dist)[neighbour->value-1] = (*dist)[curNode-1] + weight;
+            (*dist)[neighbour->value-1] > (*dist)[curGraphNode-1] + weight) {
+            (*dist)[neighbour->value-1] = (*dist)[curGraphNode-1] + weight;
 
             double priority = (*dist)[neighbour->value-1] + heuristic(neighbour->value, target);
             insert_to_min_heap(heap, priority, neighbour->value);
@@ -57,11 +57,11 @@ double a_star(Graph* graph, int source, int target, int* visits) {
     }
 
     double* dist = malloc(numVertices*sizeof(double));
-    bool* visitedNodes = malloc(numVertices*sizeof(bool));
+    bool* visitedGraphNodes = malloc(numVertices*sizeof(bool));
 
-    if (!dist || !visitedNodes) {
+    if (!dist || !visitedGraphNodes) {
         free(dist);
-        free(visitedNodes);
+        free(visitedGraphNodes);
         printf("Error occurred during memory allocation, terminating");
         return INFINITY;
     }
@@ -74,31 +74,31 @@ double a_star(Graph* graph, int source, int target, int* visits) {
         else {
             dist[i-1] = INFINITY;
         }
-        visitedNodes[i-1] = false;
+        visitedGraphNodes[i-1] = false;
     }
 
     // Insert the source into the heap so that it will be the first node to be examined
     insert_to_min_heap(heapq, heuristic(source, target), source);
 
     while (!empty_heap(heapq)) {
-        int curNode = pop_min(heapq);
-        visitedNodes[curNode-1] = true;
+        int curGraphNode = pop_min(heapq);
+        visitedGraphNodes[curGraphNode-1] = true;
         (*visits)++;
 
         // Termination condition, if the target has been visited, then we have found the shortest path to it
-        if (curNode == target) {
+        if (curGraphNode == target) {
             // Free allocated resources and return the distance to the target
-            free(visitedNodes);
+            free(visitedGraphNodes);
             free_heap(heapq);
-            double endDistance = dist[curNode-1];
+            double endDistance = dist[curGraphNode-1];
             free(dist);
             return endDistance;
         }
 
-        relax_a_unidirectional(graph, heapq, &dist, &visitedNodes, curNode, target);
+        relax_a_unidirectional(graph, heapq, &dist, &visitedGraphNodes, curGraphNode, target);
     }
 
-    free(visitedNodes);
+    free(visitedGraphNodes);
 
     free_heap(heapq);
     free(dist);

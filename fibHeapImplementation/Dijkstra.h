@@ -1,7 +1,7 @@
 #ifndef DIJKSTRA_H
 #define DIJKSTRA_H
 
-#include "graphs.h"
+#include "../graphs.h"
 
 // In all three algorithms, negative edge weights are not allowed and will be seen as non-existent
 

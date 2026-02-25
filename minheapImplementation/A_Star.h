@@ -1,7 +1,7 @@
 #ifndef A_STAR_H
 #define A_STAR_H
 
-#include "graphs.h"
+#include "../graphs.h"
 
 double heuristic(int node, int target);
 

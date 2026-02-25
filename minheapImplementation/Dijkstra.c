@@ -18,14 +18,14 @@ void relax_bidirectional(
 ) {
     if (forwardMinimalDistance <= backwardMinimalDistance) {
         // Get the closest node from the heap
-        int forwardCurNode = pop_min(heapF);
+        int forwardCurGraphNode = pop_min(heapF);
 
         // Flag the node in the forward search as visited
         // this will not be checked again as the shortest path has been found already
-        (*visitedF)[forwardCurNode-1] = true;
+        (*visitedF)[forwardCurGraphNode-1] = true;
 
         // Relax the graph for the forward search
-        Node* forwardNeighbour = graphF->adjacencyList[forwardCurNode-1];
+        GraphNode* forwardNeighbour = graphF->adjacencyList[forwardCurGraphNode-1];
 
         while (forwardNeighbour) {
             // For each neighbour, if not yet visited, check whether the already known path is shorter than the path through the current node
@@ -34,9 +34,9 @@ void relax_bidirectional(
             if (
                 !(*visitedF)[forwardNeighbour->value-1] &&
                 weight >= 0 &&
-                (*distF)[forwardNeighbour->value-1] > (*distF)[forwardCurNode-1] + weight
+                (*distF)[forwardNeighbour->value-1] > (*distF)[forwardCurGraphNode-1] + weight
             ) {
-                (*distF)[forwardNeighbour->value-1] = (*distF)[forwardCurNode-1] + weight;
+                (*distF)[forwardNeighbour->value-1] = (*distF)[forwardCurGraphNode-1] + weight;
 
                 if (find_key(heapF, forwardNeighbour->value) != -1) {
                     double oldDistance = get_value(heapF, forwardNeighbour->value);
@@ -53,9 +53,9 @@ void relax_bidirectional(
             // Update the end distance if the path found through this neighbour is shorter than the already known end distance
             if ((*visitedB)[forwardNeighbour->value-1] &&
                 weight >= 0 &&
-                (*distF)[forwardCurNode-1] + weight + (*distB)[forwardNeighbour->value-1] < (*endDistance))
+                (*distF)[forwardCurGraphNode-1] + weight + (*distB)[forwardNeighbour->value-1] < (*endDistance))
             {
-                (*endDistance) = (*distF)[forwardCurNode-1] + weight + (*distB)[forwardNeighbour->value-1];
+                (*endDistance) = (*distF)[forwardCurGraphNode-1] + weight + (*distB)[forwardNeighbour->value-1];
             }
 
             // Go to the next neighbour
@@ -64,14 +64,14 @@ void relax_bidirectional(
     }
     else {
         // Same as the forward search
-        int backwardCurNode = pop_min(heapB);
+        int backwardCurGraphNode = pop_min(heapB);
 
         // Flag the node in the forward search as visited
         // this will not be checked again as the shortest path has been found already
-        (*visitedB)[backwardCurNode-1] = true;
+        (*visitedB)[backwardCurGraphNode-1] = true;
 
         // Relax the graph for the forward search
-        Node* backwardNeighbour = graphB->adjacencyList[backwardCurNode-1];
+        GraphNode* backwardNeighbour = graphB->adjacencyList[backwardCurGraphNode-1];
 
         while (backwardNeighbour) {
             // For each neighbour, if not yet visited, check whether the already known path is shorter than the path through the current node
@@ -80,9 +80,9 @@ void relax_bidirectional(
             if (
                 !(*visitedB)[backwardNeighbour->value-1] &&
                 weight >= 0 &&
-                (*distB)[backwardNeighbour->value-1] > (*distB)[backwardCurNode-1] + weight
+                (*distB)[backwardNeighbour->value-1] > (*distB)[backwardCurGraphNode-1] + weight
             ) {
-                (*distB)[backwardNeighbour->value-1] = (*distB)[backwardCurNode-1] + weight;
+                (*distB)[backwardNeighbour->value-1] = (*distB)[backwardCurGraphNode-1] + weight;
 
                 if (find_key(heapB, backwardNeighbour->value) != -1) {
                     double oldDistance = get_value(heapB, backwardNeighbour->value);
@@ -97,7 +97,7 @@ void relax_bidirectional(
 
             // If a neighbour in the forward search has been visited in the backward search, it means that a path to the target was found
             // Update the end distance if the path found through this neighbour is shorter than the already known end distance
-            double possibleEndDistance = (*distB)[backwardNeighbour->value-1] + (*distF)[backwardNeighbour->value-1];
+            double possibleEndDistance = (*distB)[backwardNeighbour->value-1] + weight + (*distF)[backwardNeighbour->value-1];
 
             if ((*visitedF)[backwardNeighbour->value-1] &&
                 weight >= 0 &&
@@ -155,12 +155,12 @@ double bidirectional_dijkstra(Graph* graph, int source, int target, int* visits)
         return INFINITY;
     }
 
-    bool* forwardVisitedNodes = malloc(vertices*sizeof(bool));
-    bool* backwardVisitedNodes = malloc(vertices*sizeof(bool));
+    bool* forwardVisitedGraphNodes = malloc(vertices*sizeof(bool));
+    bool* backwardVisitedGraphNodes = malloc(vertices*sizeof(bool));
 
-    if (!forwardVisitedNodes || !backwardVisitedNodes) {
-        free(forwardVisitedNodes);
-        free(backwardVisitedNodes);
+    if (!forwardVisitedGraphNodes || !backwardVisitedGraphNodes) {
+        free(forwardVisitedGraphNodes);
+        free(backwardVisitedGraphNodes);
         free(forwardDist);
         free(backwardDist);
         free_heap(forwardHeapq);
@@ -187,8 +187,8 @@ double bidirectional_dijkstra(Graph* graph, int source, int target, int* visits)
         else {
             backwardDist[i-1] = INFINITY;
         }
-        forwardVisitedNodes[i-1] = false;
-        backwardVisitedNodes[i-1] = false;
+        forwardVisitedGraphNodes[i-1] = false;
+        backwardVisitedGraphNodes[i-1] = false;
     }
 
     // Insert each search's source into its respective heap
@@ -216,8 +216,8 @@ double bidirectional_dijkstra(Graph* graph, int source, int target, int* visits)
             free(forwardDist);
             free(backwardDist);
 
-            free(forwardVisitedNodes);
-            free(backwardVisitedNodes);
+            free(forwardVisitedGraphNodes);
+            free(backwardVisitedGraphNodes);
 
             free_heap(forwardHeapq);
             free_heap(backwardHeapq);
@@ -234,7 +234,7 @@ double bidirectional_dijkstra(Graph* graph, int source, int target, int* visits)
             graph, backwardGraph,
             forwardHeapq, backwardHeapq,
             &forwardDist, &backwardDist,
-            &forwardVisitedNodes, &backwardVisitedNodes,
+            &forwardVisitedGraphNodes, &backwardVisitedGraphNodes,
             &endDistance,
             forwardMinimalDistance, backwardMinimalDistance
         );
@@ -248,8 +248,8 @@ double bidirectional_dijkstra(Graph* graph, int source, int target, int* visits)
     free(forwardDist);
     free(backwardDist);
 
-    free(forwardVisitedNodes);
-    free(backwardVisitedNodes);
+    free(forwardVisitedGraphNodes);
+    free(backwardVisitedGraphNodes);
 
     free_heap(forwardHeapq);
     free_heap(backwardHeapq);
@@ -261,11 +261,11 @@ double bidirectional_dijkstra(Graph* graph, int source, int target, int* visits)
     return INFINITY;
 }
 
-void relax_unidirectional(Graph* graph, MinHeap* heap, double** dist, bool** visited, int curNode) {
+void relax_unidirectional(Graph* graph, MinHeap* heap, double** dist, bool** visited, int curGraphNode) {
     // Flag this node as visited
-    (*visited)[curNode-1] = true;
+    (*visited)[curGraphNode-1] = true;
 
-    Node* neighbour = graph->adjacencyList[curNode-1];
+    GraphNode* neighbour = graph->adjacencyList[curGraphNode-1];
 
     while (neighbour) {
         /*
@@ -276,8 +276,8 @@ void relax_unidirectional(Graph* graph, MinHeap* heap, double** dist, bool** vis
         double weight = neighbour->weight;
         if (!(*visited)[neighbour->value-1] &&
             weight >= 0 &&
-            (*dist)[neighbour->value-1] > (*dist)[curNode-1] + weight) {
-            (*dist)[neighbour->value-1] = (*dist)[curNode-1] + weight;
+            (*dist)[neighbour->value-1] > (*dist)[curGraphNode-1] + weight) {
+            (*dist)[neighbour->value-1] = (*dist)[curGraphNode-1] + weight;
 
             if (find_key(heap, neighbour->value) != -1) {
                 double oldDistance = get_value(heap, neighbour->value);
@@ -316,11 +316,11 @@ double* dijkstra(Graph* graph, int source) {
     }
 
     double* dist = malloc(vertices*sizeof(double));
-    bool* visitedNodes = malloc(vertices*sizeof(bool));
+    bool* visitedGraphNodes = malloc(vertices*sizeof(bool));
 
-    if (!dist || !visitedNodes) {
+    if (!dist || !visitedGraphNodes) {
         free(dist);
-        free(visitedNodes);
+        free(visitedGraphNodes);
         printf("Error occurred during memory allocation, terminating");
         return NULL;
     }
@@ -333,7 +333,7 @@ double* dijkstra(Graph* graph, int source) {
         else {
             dist[i-1] = INFINITY;
         }
-        visitedNodes[i-1] = false;
+        visitedGraphNodes[i-1] = false;
     }
 
     // Insert the source into the heap so that it will be the first node to be examined
@@ -346,13 +346,13 @@ double* dijkstra(Graph* graph, int source) {
     */
     while (!empty_heap(heapq)) {
         // Retrieve the node in the heap with the minimum value, which is the distance from the source to the node in this case
-        int curNode = pop_min(heapq);
+        int curGraphNode = pop_min(heapq);
 
-        relax_unidirectional(graph, heapq, &dist, &visitedNodes, curNode);
+        relax_unidirectional(graph, heapq, &dist, &visitedGraphNodes, curGraphNode);
     }
 
     // Free the used resources
-    free(visitedNodes);
+    free(visitedGraphNodes);
 
     free_heap(heapq);
 
@@ -374,11 +374,11 @@ double targeted_dijkstra(Graph* graph, int source, int target, int* visits) {
     }
 
     double* dist = malloc(vertices*sizeof(double));
-    bool* visitedNodes = malloc(vertices*sizeof(bool));
+    bool* visitedGraphNodes = malloc(vertices*sizeof(bool));
 
-    if (!dist || !visitedNodes) {
+    if (!dist || !visitedGraphNodes) {
         free(dist);
-        free(visitedNodes);
+        free(visitedGraphNodes);
         printf("Error occurred during memory allocation, terminating");
         return INFINITY;
     }
@@ -390,29 +390,29 @@ double targeted_dijkstra(Graph* graph, int source, int target, int* visits) {
         else {
             dist[i-1] = INFINITY;
         }
-        visitedNodes[i-1] = false;
+        visitedGraphNodes[i-1] = false;
     }
 
     insert_to_min_heap(heapq, 0, source);
 
     while (!empty_heap(heapq)) {
-        int curNode = pop_min(heapq);
+        int curGraphNode = pop_min(heapq);
 
         // Termination condition, if the target has been visited, then we have found the shortest path to it
-        if (curNode == target) {
+        if (curGraphNode == target) {
             // Free allocated resources and return the distance to the target
-            free(visitedNodes);
+            free(visitedGraphNodes);
             free_heap(heapq);
-            double endDistance = dist[curNode-1];
+            double endDistance = dist[curGraphNode-1];
             free(dist);
             return endDistance;
         }
 
-        relax_unidirectional(graph, heapq, &dist, &visitedNodes, curNode);
+        relax_unidirectional(graph, heapq, &dist, &visitedGraphNodes, curGraphNode);
         (*visits)++;
     }
 
-    free(visitedNodes);
+    free(visitedGraphNodes);
 
     free_heap(heapq);
     free(dist);

@@ -10,9 +10,12 @@
 //#define AMOUNT_OF_EDGES 14
 
 // For the random graph
-#define AMOUNT_OF_VERTICES 1000000
-#define AMOUNT_OF_EDGES 25000000
+#define AMOUNT_OF_VERTICES 30
+#define AMOUNT_OF_EDGES 70
 #define VERTICES_PER_ROW 5
+
+extern int vertAmount;
+extern int edgeAmount;
 
 #include <stdbool.h>
 
@@ -26,22 +29,22 @@ typedef struct Edge {
 } Edge;
 
 // A node in the adjacency list of a graph, contains a value and a next node
-typedef struct Node {
+typedef struct GraphNode {
     int value;
     double weight;
-    struct Node* next;
-} Node;
+    struct GraphNode* next;
+} GraphNode;
 
 // A graph representation using an adjacency list
 // Can be made directed by setting 'isDirected' to 1
 typedef struct Graph {
     int numVertices;
-    Node** adjacencyList;
+    GraphNode** adjacencyList;
     bool isDirected;
 } Graph;
 
 // Creates a new node with the given value
-extern Node* create_node(int value);
+extern GraphNode* create_node(int value);
 
 // Creates a new graph with the given amount of vertices
 // The graph can be made directed if "isDirected" is set to true
@@ -53,6 +56,8 @@ extern Graph* reverse_graph(const Graph* graph);
 // Adds an edge to the given graph from the given source to the target
 // Edge is represented in the adjacency list of the graph
 extern void add_edge(Graph* graph, int source, int target, double weight);
+
+extern void remove_edge(Graph* graph, int source, int target);
 
 extern bool edge_exists(Graph* graph, int source, int target);
 
@@ -72,12 +77,13 @@ extern double get_edge_weight(Edge edges[], int amountOfEdges, int source, int t
 // Frees the nodes in the graph and the graph itself
 extern void free_graph(Graph* graph);
 
-// Shuffles a given list randomly
-extern void shuffle(int* list, int length);
-
 // Loads a connected graph with random edges
 // Made connected by connecting each node linearly and then adding some random edges
 extern void load_random_connected_graph(Graph* graph);
+
+extern void load_graph_watts_strogatz(Graph* graph, int degree, float prob);
+
+extern void load_erdos_renyi_graph(Graph* graph, int degree, float prob);
 
 extern void load_random_connected_graph_classic(Graph* graph);
 

@@ -19,24 +19,28 @@ typedef struct FibHeap {
     Node* minRoot;
 } FibHeap;
 
-extern Node* create_node(int key, double value);
+extern Node* create_fib_node(int key, double value);
 
 extern FibHeap* create_heap();
 
 extern FibHeap* merge(FibHeap* heap1, FibHeap* heap2);
 
-extern void insert(FibHeap* heap, int key, double value);
+extern Node* insert(FibHeap* heap, int key, double value);
 
 extern double peek_min(FibHeap* heap);
 
-extern void delete_min(FibHeap* heap);
-
 extern Node* extract_min(FibHeap* heap);
 
-extern void link_nodes(FibHeap* heap, Node* x, Node* y);
+extern bool empty_heap(FibHeap* heap);
+
+extern void decrease_key(FibHeap* heap, Node* node, double newValue);
+
+extern void delete_node(FibHeap* heap, Node* node);
 
 extern void consolidate(FibHeap* heap);
 
 extern void free_heap(FibHeap* heap);
+
+extern void print_heap(FibHeap* heap);
 
 #endif
